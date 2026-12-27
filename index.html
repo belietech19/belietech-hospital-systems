@@ -1,0 +1,608 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BELIETECH Hospital Requisition System</title>
+<style>*{box-sizing:border-box;font-family:Arial}body{margin:0;background:#eef2f5}
+header{background:#00695c;color:#fff;padding:14px;position:sticky;top:0;z-index:5}
+.card{background:#fff;margin:10px;padding:12px;border-radius:12px;box-shadow:0 1px 4px #0002}
+input,select,textarea,button{width:100%;padding:11px;margin:5px 0;border:1px solid #bbb;border-radius:8px;font-size:16px}
+button{background:#00695c;color:#fff;border:0;font-weight:bold}.alt{background:#37474f}.red{background:#c62828}.gold{background:#ef6c00}
+.row{display:flex;gap:8px}.row>*{flex:1}.hidden{display:none}.small{font-size:12px;color:#555}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{border:1px solid #999;padding:6px}.num{text-align:right}
+.badge{background:#e0f2f1;padding:3px 8px;border-radius:20px;font-weight:bold}
+.brand{text-align:center;padding:14px}.org{text-align:center}
+a.btn{display:block;text-align:center;background:#25d366;color:#fff;padding:11px;border-radius:8px;text-decoration:none;font-weight:bold;margin:5px 0}
+a.call{background:#0b5ed7}a.mail{background:#6a1b9a}
+.note{border-left:5px solid #00695c;padding:8px;margin:8px 0;background:#f1f8f6}
+</style></head><body>
+
+<div id="login" class="card"><div style="text-align:center">
+<h1><span style="color:#123">BELIE</span><span style="color:#078">TECH</span> SYSTEMS</h1>
+<h3>HOSPITAL REQUISITION SYSTEM</h3><div id="loginOrg"></div></div>
+<input id="lu" placeholder="Username"><input id="lp" type="password" placeholder="Password">
+<button onclick="login()">LOGIN</button>
+
+<div class="brand">Developed by Believe Ndokanga<br><b>BELIETECH SYSTEMS</b> © 2026</div></div>
+
+<div id="app" class="hidden">
+<header><b>🛒 HOSPITAL REQUISITION SYSTEM</b><div id="headerOrg"></div>
+<span id="who"></span><span style="float:right" onclick="location.reload()">Logout</span>
+<div id="dash"></div></header>
+
+<div class="card"><h3>🏥 Organisation Details</h3>
+<input id="orgName" placeholder="Organisation Name">
+<textarea id="orgAddress" placeholder="Address"></textarea>
+<input id="orgPhone" placeholder="Phone">
+<button onclick="saveOrg()">SAVE ORGANISATION (Main Administrator)</button>
+<div id="orgView"></div></div>
+
+<div class="card"><h3>🔔 Notifications</h3>
+<button class="alt" onclick="alertSound()">🔊 Test Sound + Vibration</button>
+<div id="notes"></div><div id="deptContacts"></div></div>
+
+<div class="card"><h3>⚠️ Deletion Approvals</h3><div id="entryDeleteReqs"></div>
+<h3>User Deletion</h3><div id="deleteReqs"></div>
+<h3>Deleted History</h3><div id="deletedLog"></div></div>
+
+<div class="card" id="newCard"><h3>New Requisition (Administration)</h3>
+<div class="row"><select id="project"><option value="NPH">NPH PROJECTS</option><option value="HAB">HAB</option></select>
+<select id="currency"><option>USD</option><option>ZWG</option><option>ZAR</option></select></div>
+<input id="dept" placeholder="Requesting department"><input id="requestedBy" placeholder="Requested by">
+<label>Vote</label><select id="vote"></select>
+<label>Nature</label><select id="nature"><option>Normal</option><option>Emergency</option></select>
+<p class="small">Emergency = Med Sup certify, no RFQ, Direct Purchase.</p>
+<textarea id="justification" placeholder="Justification"></textarea>
+<label>Upload hand-written requisition</label><input id="handFile" type="file" accept="image/*,.pdf">
+<h4>Items Qty + UOM</h4><div id="items"></div>
+<button class="alt" onclick="addItem()">+ Add Item</button>
+<button onclick="createReq()">CREATE & SEND</button></div>
+
+<div class="card"><h3>Requisitions</h3>
+<select id="filter" onchange="render()"><option value="">All Active</option>
+<option>EMERGENCY_PENDING_MS</option><option>SENT_TO_ACCOUNTS</option><option>APPROVED</option>
+<option>PROCUREMENT_REVIEW</option><option>RFQ_OPEN</option><option>DIRECT_PURCHASE</option>
+<option>PO_ISSUED</option><option>PAID</option><option>COMPLETED</option><option>DELETED</option></select>
+<div id="list"></div></div>
+
+<div class="card hidden" id="detailCard"><div id="detail"></div><div id="actions"></div>
+<button class="gold" onclick="printDetail()">🖨 Print / PDF</button></div>
+
+<div class="card"><h3>Suppliers</h3>
+<input id="supName" placeholder="Supplier name"><input id="supContact" placeholder="Contact">
+<input id="supPhone" placeholder="Phone"><input id="supEmail" placeholder="Email">
+<input id="supTin" placeholder="TIN"><input id="supBank" placeholder="Bank">
+<button class="alt" onclick="addSupplier()">Add Supplier</button><div id="suppliers"></div></div>
+
+<div class="card"><h3>Users (Main Administrator Only, Max 5)</h3>
+<div class="row"><input id="nu" placeholder="Username"><input id="np" placeholder="Password"></div>
+<input id="nname" placeholder="Full name">
+<input id="nphone" placeholder="Phone optional"><input id="nemail" placeholder="Email optional">
+<select id="nrole"><option>Main Administrator</option><option>Administration</option>
+<option>Accounts</option><option>Procurement</option>
+<option>Medical Superintendent</option><option>Viewer</option></select>
+<select id="npriv"><option>Main Administrator</option><option>Administrator</option>
+<option>Data Entry</option><option>View Only</option><option>Med Sup</option></select>
+<button class="alt" onclick="addUser()">Add User</button><div id="users"></div></div>
+
+<div class="card"><h3>Backup</h3><button class="alt" onclick="backup()">Export</button>
+<input type="file" accept=".json" onchange="restore(event)"></div>
+<div class="brand card">Developed by Believe Ndokanga<br><b>BELIETECH SYSTEMS</b></div>
+</div>
+
+<script>
+let DB=JSON.parse(localStorage.getItem('belieProcPriv5')||'null')||
+JSON.parse(localStorage.getItem('belieProcPriv4')||'null')||{
+org:{name:'',address:'',phone:''},
+users:[
+{u:'admin',p:'admin123',name:'Main Administrator',role:'Main Administrator',privilege:'Main Administrator',phone:'',email:''},
+{u:'administration',p:'admin123',name:'Administration',role:'Administration',privilege:'Administrator',phone:'',email:''},
+{u:'accounts',p:'accounts123',name:'Accounts',role:'Accounts',privilege:'Administrator',phone:'',email:''},
+{u:'procurement',p:'proc123',name:'Procurement',role:'Procurement',privilege:'Administrator',phone:'',email:''},
+{u:'ms',p:'ms123',name:'Medical Superintendent',role:'Medical Superintendent',privilege:'Med Sup',phone:'',email:''},
+{u:'viewer',p:'view123',name:'Viewer',role:'Viewer',privilege:'View Only',phone:'',email:''}],
+reqs:[],notes:[],counters:{},suppliers:[],deleteRequests:[],entryDeleteRequests:[],deletedLog:[],
+current:'',role:'',privilege:''};
+if(!DB.org)DB.org={name:'',address:'',phone:''};
+if(!DB.deleteRequests)DB.deleteRequests=[];
+if(!DB.entryDeleteRequests)DB.entryDeleteRequests=[];
+if(!DB.deletedLog)DB.deletedLog=[];
+const $=i=>document.getElementById(i);
+const save=()=>localStorage.setItem('belieProcPriv5',JSON.stringify(DB));
+const M=n=>Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+let selectedId=null;
+const DEPTS=['Main Administrator','Administration','Accounts','Procurement','Medical Superintendent'];
+const CONFIRM_DEPTS=['Administration','Accounts','Procurement','Medical Superintendent'];
+const PRIVS=['Main Administrator','Administrator','Data Entry','View Only','Med Sup'];
+const VOTES=[
+'1000 - HOSPITAL FEES','2000 - GOVERNMENT GRANTS','3000 - INTEREST RECEIVED',
+'4000 - SALARIES','4001 - EMPLOYMENT ALLOWANCES',
+'4002 - COMMUNICATION & INFORMATION, SUPPLIES & SERVICES',
+'4003 - EDUCATION MATERIAL, SUPPLIES & SERVICES','4004 - MEDICAL SUPPLIES & SERVICES',
+'4005 - OFFICE SUPPLIES & SERVICES','4006 - HOSPITALITY','4007 - RENTAL EXPENSES',
+'4008 - TRAINING EXPENSES','4009 - TRAVEL EXPENSES - DOMESTIC',
+'4010 - TRAVEL EXPENSES - FOREIGN','4011 - UTILITIES AND OTHER SERVICE CHARGES',
+'4012 - REFUNDS','4013 - FINANCIAL TRANSACTIONS','4014 - INSTITUTIONAL PROVISIONS',
+'4015 - OTHER GOODS AND SERVICES','4016 - MAINTENANCE - PHYSICAL INFRASTRUCTURE',
+'4017 - MAINTENANCE - TECHNICAL EQUIPMENT','4018 - MAINTENANCE - VEHICLES & MOBILE EQUIPMENT',
+'4019 - MAINTENANCE - STATIONARY PLANT, MACHINERY & FIXED EQUIPMENT',
+'4020 - FUMIGATION AND CLEANING SERVICES','4021 - FUEL, OIL & LUBRICANTS',
+'4022 - OTHER ITEMS','4023 - FURNITURE AND EQUIPMENT','4024 - PLANT, MACHINERY & TOOLS'];
+const isMain=()=>DB.privilege=='Main Administrator';
+const isViewOnly=()=>DB.privilege=='View Only';
+const isMedSup=()=>DB.privilege=='Med Sup';
+const isDataEntry=()=>DB.privilege=='Data Entry';
+function orgHTML(){
+if(!DB.org.name&&!DB.org.address&&!DB.org.phone)return '';
+return `<div class="org"><h2>${DB.org.name||''}</h2>
+<div>${(DB.org.address||'').replace(/\n/g,'<br>')}</div>
+<div>${DB.org.phone?'Tel: '+DB.org.phone:''}</div></div>`;}
+function showOrg(){
+$('loginOrg').innerHTML=orgHTML();
+$('headerOrg').innerHTML=DB.org.name?`<b>${DB.org.name}</b> ${DB.org.phone||''}`:'';
+if($('orgName')){$('orgName').value=DB.org.name||'';
+$('orgAddress').value=DB.org.address||'';$('orgPhone').value=DB.org.phone||'';
+$('orgView').innerHTML=orgHTML();}}
+function saveOrg(){
+if(!guardMain('Only Main Administrator organisation'))return;
+DB.org={name:$('orgName').value.trim(),address:$('orgAddress').value.trim(),phone:$('orgPhone').value.trim()};
+notifyRoles(DEPTS,'Organisation updated '+DB.org.name,0);save();showOrg();render();}
+function canDept(dept){
+if(isMain())return true;
+if(isViewOnly()||isMedSup())return false;
+if(DB.role!=dept)return false;
+return DB.privilege=='Administrator'||DB.privilege=='Data Entry';}
+function canApproveEntryDeletion(dept){
+return isMain()||(DB.role==dept&&DB.privilege=='Administrator');}
+function deny(m){alert('No privilege: '+m);return false;}
+function guardDept(dept,m){return canDept(dept)?true:deny(m);}
+function guardMain(m){return isMain()?true:deny(m);}
+function guardEmergency(){return isMedSup()?true:deny('Only Med Sup');}
+function voteOptions(sel){return '<option value="">-- Select Vote --</option>'+
+VOTES.map(v=>`<option ${v==sel?'selected':''}>${v}</option>`).join('');}
+function reasonPrompt(action,what){
+let r=prompt('Reason for '+action+' '+what+' (compulsory):');
+if(!r||!r.trim()){alert('Cancelled');return null;}return r.trim();}
+function alertSound(){try{if(navigator.vibrate)navigator.vibrate([300,100,300]);
+let ctx=new(window.AudioContext||window.webkitAudioContext)();
+let o=ctx.createOscillator(),g=ctx.createGain();
+o.connect(g);g.connect(ctx.destination);o.frequency.value=880;o.start();
+setTimeout(()=>o.stop(),500);}catch(e){}}
+function refNo(t,p){let y=new Date().getFullYear(),k=t+p+y;
+DB.counters[k]=(DB.counters[k]||0)+1;
+return t+'/'+p+'/'+y+'/'+String(DB.counters[k]).padStart(3,'0');}
+function waNum(p){p=(p||'').replace(/\D/g,'');if(p.startsWith('0'))p='263'+p.slice(1);return p;}
+function contactLinks(u,msg){let h='';
+if(u.phone)h+=`<a class="btn" target="_blank" href="https://wa.me/${waNum(u.phone)}?text=${encodeURIComponent(msg)}">💬 WhatsApp ${u.name||u.u}</a>`;
+if(u.email)h+=`<a class="btn mail" href="mailto:${u.email}?body=${encodeURIComponent(msg)}">✉️ Email</a>`;
+return h;}
+function notifyRoles(roles,msg,reqId){
+roles.forEach(r=>DB.notes.unshift({id:Date.now()+Math.random(),role:r,msg:msg,reqId:reqId||0,
+time:new Date().toLocaleString(),from:DB.current}));
+alertSound();save();}
+function timeline(r,a){r.history.push({time:new Date().toLocaleString(),
+user:DB.current,role:DB.role,privilege:DB.privilege,action:a});}
+function logDeleted(type,name,reason){
+DB.deletedLog.unshift({time:new Date().toLocaleString(),type:type,name:name,reason:reason,by:DB.current});}
+function readFile(input,cb){
+let f=input&&input.files&&input.files[0];if(!f)return cb(null);
+let rd=new FileReader();
+rd.onload=function(){cb({name:f.name,type:f.type,url:rd.result});};
+rd.onerror=function(){cb(null);};rd.readAsDataURL(f);}
+function requestEntryDeletion(type,dept,reqId,index,name,reason,snapshot){
+DB.entryDeleteRequests.unshift({id:Date.now(),type:type,dept:dept,reqId:reqId||0,index:index,
+name:name,reason:reason,snapshot:snapshot||'',requestedBy:DB.current,
+status:'PENDING_APPROVAL',time:new Date().toLocaleString()});
+notifyRoles(DEPTS,'Deletion approval '+type+' '+name,reqId);save();render();}
+function executeEntryDeletion(d){
+let r=DB.reqs.find(x=>x.id==d.reqId);
+if(d.type=='Requisition'&&r){r.status='DELETED';timeline(r,'DELETED '+d.reason);logDeleted(d.type,d.name,d.reason);}
+if(d.type=='Item'&&r){let i=r.items.findIndex(x=>JSON.stringify(x)==d.snapshot);if(i<0)i=d.index;
+if(r.items[i]){r.items.splice(i,1);r.total=r.items.reduce((a,x)=>a+x.qty*x.price,0);timeline(r,'DELETED ITEM '+d.reason);}}
+if(d.type=='Quotation'&&r){let i=r.quotes.findIndex(x=>JSON.stringify(x)==d.snapshot);if(i<0)i=d.index;
+if(r.quotes[i]){r.quotes.splice(i,1);timeline(r,'DELETED QUOTATION '+d.reason);}}
+if(d.type=='Supplier'){let i=DB.suppliers.findIndex(x=>x.name==d.name);
+if(i>=0)DB.suppliers.splice(i,1);logDeleted(d.type,d.name,d.reason);}
+notifyRoles(DEPTS,'Deleted '+d.type+' '+d.name,d.reqId);}
+function approveEntryDeletion(id){
+let d=DB.entryDeleteRequests.find(x=>x.id==id);
+if(!canApproveEntryDeletion(d.dept))return deny('Dept Administrator/Main only');
+d.status='APPROVED_DELETED';executeEntryDeletion(d);save();render();}
+function rejectEntryDeletion(id){
+let d=DB.entryDeleteRequests.find(x=>x.id==id);
+if(!canApproveEntryDeletion(d.dept))return deny('Dept Administrator/Main only');
+d.status='REJECTED';save();render();}
+function deleteWithApproval(type,dept,reqId,index,name,reason,snapshot){
+if(isDataEntry()){requestEntryDeletion(type,dept,reqId,index,name,reason,snapshot);return;}
+executeEntryDeletion({type:type,dept:dept,reqId:reqId,index:index,name:name,reason:reason,snapshot:snapshot});
+save();render();if(reqId)openReq(reqId);}
+function login(){
+let u=DB.users.find(x=>x.u==$('lu').value.trim()&&x.p==$('lp').value);
+if(!u)return alert('Wrong login');
+DB.current=u.u;DB.role=u.role;DB.privilege=u.privilege;save();alertSound();
+$('login').classList.add('hidden');$('app').classList.remove('hidden');
+$('who').textContent=isMain()?DB.current+' | Main Administrator | No Department':
+DB.current+' | '+DB.role+' | '+DB.privilege;
+$('newCard').style.display=canDept('Administration')?'block':'none';
+$('vote').innerHTML=voteOptions('');showOrg();
+if(!$('items').children.length)addItem();render();}
+function addItem(){let d=document.createElement('div');d.className='row item';
+d.innerHTML=`<input placeholder="Item" class="idesc"><input type="number" placeholder="Qty" class="iqty">
+<input placeholder="UOM" class="iunit"><input type="number" step="any" placeholder="Price" class="iprice">`;
+$('items').appendChild(d);}
+function createReq(){
+if(!guardDept('Administration','Administration creates'))return;
+if(!$('vote').value)return alert('Select vote');
+let items=[...document.querySelectorAll('.item')].map(x=>({
+desc:x.querySelector('.idesc').value,qty:+x.querySelector('.iqty').value||0,
+unit:x.querySelector('.iunit').value,price:+x.querySelector('.iprice').value||0
+})).filter(x=>x.desc&&x.qty);
+if(!items.length||items.some(x=>!x.unit))return alert('Add item with UOM');
+readFile($('handFile'),function(att){
+let proj=$('project').value,ref=refNo('REQ',proj),nature=$('nature').value;
+let r={id:Date.now(),ref:ref,project:proj,currency:$('currency').value,
+dept:$('dept').value,requestedBy:$('requestedBy').value,vote:$('vote').value,
+nature:nature,justification:$('justification').value,items:items,
+total:items.reduce((a,x)=>a+x.qty*x.price,0),quotes:[],history:[],attachments:[],
+refs:{req:ref},msCertified:false,
+procurementMethod:nature=='Emergency'?'Direct Purchase - Emergency (No RFQ)':'',
+status:nature=='Emergency'?'EMERGENCY_PENDING_MS':'SENT_TO_ACCOUNTS'};
+if(att)r.attachments.push(Object.assign({kind:'Hand-written Requisition'},att));
+timeline(r,'Created '+nature+' Vote '+r.vote);DB.reqs.unshift(r);
+notifyRoles(nature=='Emergency'?['Medical Superintendent']:['Accounts'],
+(nature=='Emergency'?'🚨 EMERGENCY No RFQ ':'Funds enquiry ')+ref,r.id);
+save();render();openReq(r.id);});}
+function editReq(id){
+if(!guardDept('Administration','Edit'))return;
+let r=DB.reqs.find(x=>x.id==id);let reason=reasonPrompt('editing',r.ref);if(!reason)return;
+let dept=prompt('Department',r.dept);if(dept==null)return;
+let vote=prompt('Vote',r.vote);if(!VOTES.includes(vote))return alert('Official vote');
+r.dept=dept;r.vote=vote;timeline(r,'EDITED '+reason);save();render();openReq(r.id);}
+function deleteReq(id){
+if(!guardDept('Administration','Delete'))return;
+let r=DB.reqs.find(x=>x.id==id);let reason=reasonPrompt('deleting',r.ref);if(!reason)return;
+deleteWithApproval('Requisition','Administration',r.id,-1,r.ref,reason,'');}
+function editItem(reqId,i){
+if(!guardDept('Administration','Edit item'))return;
+let r=DB.reqs.find(x=>x.id==reqId),it=r.items[i];
+let reason=reasonPrompt('editing item',it.desc);if(!reason)return;
+it.desc=prompt('Item',it.desc);it.qty=+prompt('Qty',it.qty)||0;
+it.unit=prompt('UOM',it.unit||'');it.price=+prompt('Price',it.price)||0;
+r.total=r.items.reduce((a,x)=>a+x.qty*x.price,0);
+timeline(r,'EDITED ITEM '+reason);save();render();openReq(r.id);}
+function deleteItem(reqId,i){
+if(!guardDept('Administration','Delete item'))return;
+let r=DB.reqs.find(x=>x.id==reqId),it=r.items[i];
+let reason=reasonPrompt('deleting item',it.desc);if(!reason)return;
+deleteWithApproval('Item','Administration',r.id,i,it.desc,reason,JSON.stringify(it));}
+function editQuote(reqId,i){
+if(!guardDept('Procurement','Edit quote'))return;
+let r=DB.reqs.find(x=>x.id==reqId),q=r.quotes[i];
+let reason=reasonPrompt('editing quotation',q.supplier);if(!reason)return;
+q.amount=+prompt('Amount',q.amount)||0;timeline(r,'EDITED QUOTE '+reason);
+save();render();openReq(r.id);}
+function deleteQuote(reqId,i){
+if(!guardDept('Procurement','Delete quote'))return;
+let r=DB.reqs.find(x=>x.id==reqId),q=r.quotes[i];
+let reason=reasonPrompt('deleting quotation',q.supplier);if(!reason)return;
+deleteWithApproval('Quotation','Procurement',r.id,i,q.supplier,reason,JSON.stringify(q));}
+function editSupplier(i){
+if(!(canDept('Procurement')||canDept('Administration')))return deny('Edit supplier');
+let s=DB.suppliers[i];let reason=reasonPrompt('editing supplier',s.name);if(!reason)return;
+s.name=prompt('Name',s.name);save();render();}
+function deleteSupplier(i){
+if(!(canDept('Procurement')||canDept('Administration')))return deny('Delete supplier');
+let s=DB.suppliers[i];let reason=reasonPrompt('deleting supplier',s.name);if(!reason)return;
+deleteWithApproval('Supplier',isMain()?'Procurement':DB.role,0,i,s.name,reason,JSON.stringify(s));}
+function editUser(username){
+if(!guardMain('Main only users'))return;
+let u=DB.users.find(x=>x.u==username);
+let reason=reasonPrompt('editing user',username);if(!reason)return;
+let priv=prompt('Privilege '+PRIVS.join(', '),u.privilege);if(!PRIVS.includes(priv))return;
+let role=priv=='Main Administrator'?'Main Administrator':prompt('Department',u.role);
+if(DB.users.filter(x=>x.role==role&&x.u!=username).length>=5)return alert('Max 5');
+u.role=role;u.privilege=priv;save();render();}
+function requestDeleteUser(username){
+if(!guardMain('Main only delete user'))return;
+if(username==DB.current)return alert('Cannot delete yourself');
+let reason=reasonPrompt('deleting user',username);if(!reason)return;
+DB.deleteRequests.unshift({id:Date.now(),username:username,reason:reason,confirmations:[],status:'PENDING'});
+notifyRoles(DEPTS,'Delete user '+username,0);save();render();}
+function confirmDeleteUser(id){
+let d=DB.deleteRequests.find(x=>x.id==id);
+if(isMain()||isViewOnly()||!CONFIRM_DEPTS.includes(DB.role))return deny('Departments confirm');
+if(d.confirmations.includes(DB.role))return;
+d.confirmations.push(DB.role);
+if(CONFIRM_DEPTS.every(x=>d.confirmations.includes(x))){
+DB.users=DB.users.filter(u=>u.u!=d.username);d.status='DELETED';}
+save();render();}
+function rejectDeleteUser(id){
+DB.deleteRequests.find(x=>x.id==id).status='REJECTED';save();render();}
+function render(){
+showOrg();
+$('dash').innerHTML='Active '+DB.reqs.filter(r=>r.status!='DELETED').length;
+$('notes').innerHTML=DB.notes.slice(0,30).map(n=>
+`<div class="note" onclick="if(${n.reqId})openReq(${n.reqId})">🔔 <b>${n.role}:</b> ${n.msg}</div>`).join('')||'None';
+$('deptContacts').innerHTML=DB.users.filter(u=>u.phone||u.email)
+.map(u=>contactLinks(u,'Check system')).join('');
+$('entryDeleteReqs').innerHTML=DB.entryDeleteRequests.map(d=>`
+<div class="card"><b>${d.type} ${d.name}</b> ${d.status}<br>${d.reason}
+${d.status=='PENDING_APPROVAL'?`<div class="row">
+<button onclick="approveEntryDeletion(${d.id})">Approve</button>
+<button class="red" onclick="rejectEntryDeletion(${d.id})">Reject</button></div>`:''}</div>`).join('')||'None';
+$('deleteReqs').innerHTML=DB.deleteRequests.map(d=>`
+<div class="card"><b>${d.username}</b> ${d.status} ${d.confirmations.length}/4
+${d.status=='PENDING'?`<div class="row"><button onclick="confirmDeleteUser(${d.id})">Confirm</button>
+<button class="red" onclick="rejectDeleteUser(${d.id})">Reject</button></div>`:''}</div>`).join('')||'None';
+$('deletedLog').innerHTML=DB.deletedLog.slice(0,20).map(d=>
+`<p class="small">🗑️ ${d.type} ${d.name} ${d.reason}</p>`).join('')||'None';
+let f=$('filter').value;
+let shown=f?DB.reqs.filter(r=>r.status==f):DB.reqs.filter(r=>r.status!='DELETED');
+$('list').innerHTML=shown.map(r=>`
+<div class="card"><b>${r.ref}</b> <span class="badge">${r.nature}</span>
+<span class="badge">${r.status}</span><br>
+${r.procurementMethod?'<b>Method:</b> '+r.procurementMethod+'<br>':''}
+${r.dept}<br><b>Vote:</b> ${r.vote}<br>
+${r.items.map(x=>x.desc+' '+x.qty+' '+x.unit).join('<br>')}<br>
+${r.currency} <b>${M(r.total)}</b>
+<div class="row"><button onclick="openReq(${r.id})">OPEN</button>
+<button class="gold" onclick="editReq(${r.id})">✏️</button>
+<button class="red" onclick="deleteReq(${r.id})">🗑</button></div></div>`).join('')||'None';
+$('suppliers').innerHTML=DB.suppliers.map((s,i)=>`
+<div class="card"><b>${s.name}</b><div class="row">
+<button class="gold" onclick="editSupplier(${i})">✏️</button>
+<button class="red" onclick="deleteSupplier(${i})">🗑</button></div></div>`).join('');
+$('users').innerHTML=DB.users.map(u=>`
+<div class="card"><b>${u.name||u.u}</b><br>${u.u} | ${u.role} | ${u.privilege}
+<div class="row"><button class="gold" onclick="editUser('${u.u}')">✏️ USER</button>
+<button class="red" onclick="requestDeleteUser('${u.u}')">🗑 USER</button></div></div>`).join('');
+if(selectedId)openReq(selectedId,true);}
+function getReq(){return DB.reqs.find(r=>r.id==selectedId);}
+function openReq(id,keep){
+selectedId=id;let r=getReq();if(!r)return;
+$('detailCard').classList.remove('hidden');
+$('detail').innerHTML=`
+${orgHTML()}<h2 style="text-align:center">HOSPITAL REQUISITION SYSTEM</h2>
+<h3>${r.ref}</h3><span class="badge">${r.nature}</span> <span class="badge">${r.status}</span>
+${r.procurementMethod?'<p><b>Procurement Method:</b> '+r.procurementMethod+'</p>':''}
+<div class="row"><button class="gold" onclick="editReq(${r.id})">✏️ EDIT</button>
+<button class="red" onclick="deleteReq(${r.id})">🗑 DELETE</button></div>
+${r.msCertified?'<h3 style="color:red;border:2px solid red;text-align:center;padding:8px">EMERGENCY REQUISITION CERTIFIED<br><span class="small">No RFQ Required</span></h3>':''}
+<p>${Object.entries(r.refs).map(([k,v])=>`<b>${k.toUpperCase()}:</b> ${v}`).join('<br>')}</p>
+<p><b>Dept:</b> ${r.dept}<br><b>Vote:</b> ${r.vote}<br>${r.justification}</p>
+<table><tr><th>Item</th><th>Qty</th><th>UOM</th><th>Price</th><th>Total</th><th>Actions</th></tr>
+${r.items.map((x,i)=>`<tr><td>${x.desc}</td><td>${x.qty}</td><td><b>${x.unit}</b></td>
+<td class="num">${M(x.price)}</td><td class="num">${M(x.qty*x.price)}</td>
+<td><button class="gold" onclick="editItem(${r.id},${i})">✏️</button>
+<button class="red" onclick="deleteItem(${r.id},${i})">🗑</button></td></tr>`).join('')}
+<tr><th colspan="4">TOTAL</th><th class="num">${M(r.total)}</th><th></th></tr></table>
+${r.accounts?`<p><b>Accounts:</b> ${r.accounts.decision} ${r.accounts.reason}</p>`:''}
+${r.direct?`<p><b>Direct Purchase ${r.refs.direct}</b><br>
+Supplier: ${r.direct.supplier}<br>Amount: ${r.currency} ${M(r.direct.amount)}<br>
+Reason: ${r.direct.reason}<br>Decided by: ${r.direct.by}</p>`:''}
+${r.quotes.map((q,i)=>`<div class="card"><b>${q.supplier}</b> ${M(q.amount)}
+<div class="row"><button class="gold" onclick="editQuote(${r.id},${i})">✏️</button>
+<button class="red" onclick="deleteQuote(${r.id},${i})">🗑</button></div></div>`).join('')}
+${r.meeting?`<p><b>Meeting:</b> ${r.meeting.selected}<br>${r.meeting.minutes}</p>`:''}
+${r.po?`<p><b>PO:</b> ${r.po.supplier} ${M(r.po.amount)}</p>`:''}
+${r.payment?`<p><b>Payment:</b> ${r.payment.bankRef}</p>`:''}
+${r.grn?`<p><b>GRN:</b> ${r.grn.by}</p>`:''}
+<h4>Attachments</h4>${r.attachments.map(a=>`<p><a href="${a.url}" download="${a.name}">📎 ${a.kind}</a></p>`).join('')||'None'}
+<h4>History</h4>${r.history.map(h=>`<p class="small">${h.time} ${h.user}<br>${h.action}</p>`).join('')}
+<div class="brand">Developed by Believe Ndokanga<br><b>BELIETECH SYSTEMS</b></div>`;
+actionsHTML(r);if(!keep)$('detailCard').scrollIntoView();}
+function supplierOptions(r){
+let n=[...new Set([...r.quotes.map(q=>q.supplier),...DB.suppliers.map(s=>s.name)])];
+return n.map(x=>`<option>${x}</option>`).join('');}
+function directForm(r){
+return `<h3>${r.nature=='Emergency'?'🚨 Emergency Direct Purchase - No RFQ':'Direct Purchase - No RFQ'}</h3>
+<label>Supplier dropdown</label>
+<select id="dpSupplier"><option value="">Pick supplier</option>${supplierOptions(r)}</select>
+<input id="dpSupplierNew" placeholder="Or new supplier">
+<input id="dpAmount" type="number" step="any" placeholder="Direct purchase amount" value="${r.total}">
+<input id="dpDelivery" placeholder="Delivery">
+<textarea id="dpReason" placeholder="Reason for Direct Purchase (compulsory)">${r.nature=='Emergency'?'Emergency requisition certified, no RFQ required':''}</textarea>
+<label>Upload quotation/invoice if available</label>
+<input id="dpFile" type="file" accept="image/*,.pdf">
+<button class="gold" onclick="directPurchase()">APPROVE DIRECT PURCHASE & PREPARE PO</button>`;}
+function actionsHTML(r){let h='';
+if(r.status=='DELETED')h='<b>Deleted</b>';
+else if(r.status=='EMERGENCY_PENDING_MS')
+h=isMedSup()?`<button class="red" onclick="certifyEmergency()">EMERGENCY REQUISITION CERTIFIED</button>
+<button class="alt" onclick="rejectEmergency()">REFUTE</button>`:'Waiting Med Sup';
+else if(r.status=='SENT_TO_ACCOUNTS'&&canDept('Accounts'))
+h=`<input id="accBal" type="number" placeholder="Balance">
+<select id="accVote">${voteOptions(r.vote)}</select>
+<textarea id="accReason" placeholder="Reason"></textarea>
+<div class="row"><button onclick="accountsDecision('APPROVED')">APPROVE</button>
+<button class="gold" onclick="accountsDecision('DEFERRED')">DEFER</button>
+<button class="red" onclick="accountsDecision('DISAPPROVED')">DISAPPROVE</button></div>`;
+else if(r.status=='APPROVED'&&canDept('Administration'))
+h=`<button onclick="sendProcurement()">SEND TO PROCUREMENT</button>
+<p class="small">${r.nature=='Emergency'?'Emergency: Procurement will Direct Purchase, no RFQ':'Procurement will decide RFQ or Direct Purchase'}</p>`;
+else if(r.status=='DEFERRED'&&canDept('Administration'))
+h=`<button onclick="resendAccounts()">RESEND ACCOUNTS</button>`;
+else if(r.status=='PROCUREMENT_REVIEW'&&canDept('Procurement'))
+h=r.nature=='Emergency'?directForm(r):
+`<h3>Procurement Decision</h3>
+<button onclick="startRFQ()">START RFQ / TENDERING</button>
+<hr>${directForm(r)}`;
+else if(r.status=='RFQ_OPEN'&&canDept('Procurement'))
+h=`<h3>RFQ ${r.refs.rfq}</h3>
+<select id="qSupplier"><option value="">Pick supplier</option>${supplierOptions(r)}</select>
+<input id="qSupplierNew" placeholder="New supplier">
+<div class="row"><input id="qNo" placeholder="Quote no"><input id="qDate" type="date"></div>
+<input id="qValidity" placeholder="Validity">
+<div class="row"><input id="qAmount" type="number" placeholder="Amount"><input id="qVat" placeholder="VAT"></div>
+<input id="qDelivery" placeholder="Delivery"><input id="qPayTerms" placeholder="Payment terms">
+<input id="qWarranty" placeholder="Warranty"><textarea id="qNotes" placeholder="Key contents"></textarea>
+<input id="qFile" type="file" accept="image/*,.pdf">
+<button class="alt" onclick="addQuote()">ADD QUOTATION</button>
+<button class="gold" onclick="changeToDirect()">CHANGE TO DIRECT PURCHASE</button>
+<h3>Tender Minutes</h3>
+<input id="mDate" type="date"><input id="mPresent" placeholder="Present">
+<select id="mSelected"><option value="">Chosen supplier</option>${supplierOptions(r)}</select>
+<textarea id="mMinutes" placeholder="Minutes"></textarea>
+<input id="mFile" type="file" accept="image/*,.pdf">
+<button onclick="saveMeeting()">SAVE MINUTES</button>`;
+else if((r.status=='SUPPLIER_SELECTED'||r.status=='DIRECT_PURCHASE')&&canDept('Procurement'))
+h=`<h3>Purchase Order</h3>
+<select id="poSupplier">${supplierOptions(r)}</select>
+<select id="poVote">${voteOptions(r.vote)}</select>
+<input id="poAmount" type="number" placeholder="PO amount">
+<input id="poDelivery" placeholder="Delivery">
+<button onclick="issuePO()">ISSUE PO</button>`;
+else if(r.status=='PO_ISSUED'&&canDept('Accounts'))
+h=`<select id="payVote">${voteOptions(r.vote)}</select>
+<input id="payDate" type="date"><input id="payRef" placeholder="Bank ref">
+<input id="popFile" type="file" accept="image/*,.pdf">
+<button onclick="processPayment()">PAID SEND PoP</button>`;
+else if(r.status=='PAID'&&canDept('Procurement'))
+h=`<button onclick="popToSupplier()">PoP TO SUPPLIER</button>`;
+else if(r.status=='POP_SENT'&&canDept('Procurement'))
+h=`<input id="deliveryNote" placeholder="Delivery note">
+<input id="dnFile" type="file" accept="image/*,.pdf">
+<button onclick="goodsCollected()">GOODS COLLECTED</button>`;
+else if(r.status=='GOODS_COLLECTED'&&canDept('Administration'))
+h=`<select id="grnVote">${voteOptions(r.vote)}</select>
+<input id="grnBy" placeholder="Received by"><input id="grnCondition" placeholder="Condition">
+<textarea id="grnShort" placeholder="Shortages"></textarea>
+<input id="grnFile" type="file" accept="image/*,.pdf">
+<button onclick="completeGRN()">COMPLETE GRN</button>`;
+else h='<p class="small">View only at this stage.</p>';
+$('actions').innerHTML=h;
+if($('poSupplier')){
+let chosen=r.direct?r.direct.supplier:r.meeting?r.meeting.selected:'';
+if(chosen)$('poSupplier').value=chosen;
+if(r.direct){$('poAmount').value=r.direct.amount;$('poDelivery').value=r.direct.delivery||'';}}}
+function certifyEmergency(){if(!guardEmergency())return;
+let r=getReq();r.msCertified=true;r.status='SENT_TO_ACCOUNTS';
+r.procurementMethod='Direct Purchase - Emergency (No RFQ)';
+timeline(r,'EMERGENCY REQUISITION CERTIFIED - No RFQ');
+notifyRoles(['Accounts','Administration'],'Emergency certified No RFQ '+r.ref,r.id);save();render();}
+function rejectEmergency(){if(!guardEmergency())return;
+let r=getReq();r.status='DISAPPROVED';timeline(r,'Refuted');
+notifyRoles(['Administration'],'Refuted '+r.ref,r.id);save();render();}
+function accountsDecision(d){if(!guardDept('Accounts','Accounts'))return;
+let r=getReq();r.refs.funds='FC/'+r.ref;r.vote=$('accVote').value;
+r.accounts={decision:d,balance:+$('accBal').value||0,reason:$('accReason').value,by:DB.current};
+r.status=d;timeline(r,'Accounts '+d);
+notifyRoles(['Administration'],'Accounts '+d+' '+r.ref,r.id);save();render();}
+function resendAccounts(){if(!guardDept('Administration','Administration'))return;
+let r=getReq();r.status='SENT_TO_ACCOUNTS';timeline(r,'Resent');
+notifyRoles(['Accounts'],'Re-check '+r.ref,r.id);save();render();}
+function sendProcurement(){
+if(!guardDept('Administration','Administration'))return;
+let r=getReq();r.status='PROCUREMENT_REVIEW';
+timeline(r,'Sent to Procurement '+(r.nature=='Emergency'?'(Emergency Direct, No RFQ)':'(Decide RFQ or Direct)'));
+notifyRoles(['Procurement'],
+(r.nature=='Emergency'?'🚨 Emergency Direct Purchase No RFQ ':'Procurement decide RFQ/Direct ')+r.ref,r.id);
+save();render();}
+function startRFQ(){
+if(!guardDept('Procurement','Procurement'))return;
+let r=getReq();
+if(r.nature=='Emergency')return alert('Emergency requisitions do not need RFQ');
+r.refs.rfq=refNo('RFQ',r.project);r.procurementMethod='RFQ / Tendering';
+r.status='RFQ_OPEN';timeline(r,'Procurement chose RFQ '+r.refs.rfq);
+notifyRoles(DEPTS,'RFQ started '+r.refs.rfq,r.id);save();render();}
+function changeToDirect(){
+if(!guardDept('Procurement','Procurement'))return;
+let r=getReq();r.status='PROCUREMENT_REVIEW';
+timeline(r,'Procurement changing RFQ to Direct Purchase');
+save();render();openReq(r.id);}
+function directPurchase(){
+if(!guardDept('Procurement','Procurement decides Direct Purchase'))return;
+let r=getReq();
+let supplier=$('dpSupplierNew').value.trim()||$('dpSupplier').value;
+let reason=$('dpReason').value.trim();
+if(!supplier)return alert('Pick supplier');
+if(!reason)return alert('Direct Purchase reason compulsory');
+readFile($('dpFile'),function(att){
+r.refs.direct=refNo('DP',r.project);
+r.procurementMethod=r.nature=='Emergency'?
+'Direct Purchase - Emergency (No RFQ)':'Direct Purchase (No RFQ)';
+r.direct={supplier:supplier,amount:+$('dpAmount').value||r.total,
+delivery:$('dpDelivery').value,reason:reason,by:DB.current,
+time:new Date().toLocaleString()};
+if(att)r.attachments.push(Object.assign({kind:'Direct Purchase Quotation/Invoice - '+supplier},att));
+if(!DB.suppliers.some(x=>x.name==supplier))DB.suppliers.push({name:supplier});
+r.status='DIRECT_PURCHASE';
+timeline(r,'DIRECT PURCHASE '+r.refs.direct+' Supplier '+supplier+' Reason: '+reason);
+notifyRoles(DEPTS,'Direct Purchase '+r.refs.direct+' '+r.ref+' '+supplier,r.id);
+save();render();openReq(r.id);});}
+function addQuote(){if(!guardDept('Procurement','Procurement'))return;
+let r=getReq();if(r.nature=='Emergency')return alert('Emergency no RFQ');
+let s=$('qSupplierNew').value.trim()||$('qSupplier').value;
+if(!s)return alert('Pick supplier');
+readFile($('qFile'),function(att){
+r.quotes.push({supplier:s,quoteNo:$('qNo').value,date:$('qDate').value,
+validity:$('qValidity').value,amount:+$('qAmount').value||0,vat:$('qVat').value,
+delivery:$('qDelivery').value,paymentTerms:$('qPayTerms').value,
+warranty:$('qWarranty').value,notes:$('qNotes').value});
+if(att)r.attachments.push(Object.assign({kind:'Quotation - '+s},att));
+if(!DB.suppliers.some(x=>x.name==s))DB.suppliers.push({name:s});
+timeline(r,'Quote '+s);save();render();});}
+function saveMeeting(){if(!guardDept('Procurement','Procurement'))return;
+let r=getReq();if(!$('mSelected').value)return alert('Pick supplier');
+readFile($('mFile'),function(att){
+r.refs.meeting=refNo('PM',r.project);
+r.meeting={date:$('mDate').value,present:$('mPresent').value,
+selected:$('mSelected').value,minutes:$('mMinutes').value};
+if(att)r.attachments.push(Object.assign({kind:'Tender Minutes'},att));
+r.status='SUPPLIER_SELECTED';timeline(r,'Chose '+r.meeting.selected);
+notifyRoles(['Administration','Accounts'],'Supplier chosen',r.id);save();render();});}
+function issuePO(){if(!guardDept('Procurement','Procurement'))return;
+let r=getReq();r.vote=$('poVote').value;r.refs.po=refNo('PO',r.project);
+r.po={supplier:$('poSupplier').value,amount:+$('poAmount').value||0,delivery:$('poDelivery').value};
+r.status='PO_ISSUED';timeline(r,'PO '+r.refs.po+' Method '+r.procurementMethod);
+notifyRoles(['Accounts'],'Pay '+r.refs.po,r.id);save();render();}
+function processPayment(){if(!guardDept('Accounts','Accounts'))return;
+let r=getReq();r.vote=$('payVote').value;
+readFile($('popFile'),function(att){
+r.refs.payment='PAY/'+r.refs.po;
+r.payment={date:$('payDate').value,bankRef:$('payRef').value,by:DB.current};
+if(att)r.attachments.push(Object.assign({kind:'PoP'},att));
+r.status='PAID';timeline(r,'Paid');
+notifyRoles(['Procurement'],'PoP ready',r.id);save();render();});}
+function popToSupplier(){if(!guardDept('Procurement','Procurement'))return;
+let r=getReq();r.status='POP_SENT';timeline(r,'PoP supplier');save();render();}
+function goodsCollected(){if(!guardDept('Procurement','Procurement'))return;
+let r=getReq();readFile($('dnFile'),function(att){
+if(att)r.attachments.push(Object.assign({kind:'Delivery Note'},att));
+r.status='GOODS_COLLECTED';timeline(r,'Goods collected');
+notifyRoles(['Administration'],'GRN needed',r.id);save();render();});}
+function completeGRN(){if(!guardDept('Administration','Administration'))return;
+let r=getReq();r.vote=$('grnVote').value;
+readFile($('grnFile'),function(att){
+r.refs.grn=refNo('GRN',r.project);
+r.grn={by:$('grnBy').value,condition:$('grnCondition').value,shortages:$('grnShort').value};
+if(att)r.attachments.push(Object.assign({kind:'GRN'},att));
+r.status='COMPLETED';timeline(r,'GRN '+r.refs.grn);
+notifyRoles(DEPTS,'Completed '+r.ref,r.id);save();render();});}
+function addSupplier(){
+if(!(canDept('Procurement')||canDept('Administration')))return deny('Add supplier');
+let n=$('supName').value.trim();if(!n)return;
+DB.suppliers.push({name:n,contact:$('supContact').value,phone:$('supPhone').value,
+email:$('supEmail').value,tin:$('supTin').value,bank:$('supBank').value});
+save();render();}
+function addUser(){
+if(!guardMain('Main only users'))return;
+let role=$('nrole').value,priv=$('npriv').value;
+if(priv=='Main Administrator')role='Main Administrator';
+if(role=='Main Administrator')priv='Main Administrator';
+if(role=='Medical Superintendent')priv='Med Sup';
+if(role=='Viewer')priv='View Only';
+if(DB.users.filter(u=>u.role==role).length>=5)return alert('Max 5');
+if(DB.users.some(u=>u.u==$('nu').value.trim()))return alert('Username exists');
+DB.users.push({u:$('nu').value.trim(),p:$('np').value,name:$('nname').value,
+phone:$('nphone').value,email:$('nemail').value,role:role,privilege:priv});
+save();render();}
+function printDetail(){let w=window.open('');
+w.document.write('<style>body{font-family:Arial}table{width:100%;border-collapse:collapse}td,th{border:1px solid #999;padding:6px}a,button{display:none}.brand,.org{text-align:center}</style>'+$('detail').innerHTML);
+w.document.close();w.print();}
+function backup(){let a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob([JSON.stringify(DB)],{type:'application/json'}));
+a.download='hospital-requisition-backup.json';a.click();}
+function restore(ev){let rd=new FileReader();
+rd.onload=function(){DB=JSON.parse(rd.result);save();location.reload();};
+rd.readAsText(ev.target.files[0]);}
+showOrg();save();
+</script></body></html>
