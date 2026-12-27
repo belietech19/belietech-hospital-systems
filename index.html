@@ -605,4 +605,30 @@ function restore(ev){let rd=new FileReader();
 rd.onload=function(){DB=JSON.parse(rd.result);save();location.reload();};
 rd.readAsText(ev.target.files[0]);}
 showOrg();save();
-</script></body></html>
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const sb = supabase.createClient(
+'https://lsuudfobbfswsbisoouz.supabase.co',
+'sb_publishable_gqjq47RktU0LWeNWOBlOoQ_jMthVu9i'
+);
+const _set = localStorage.setItem.bind(localStorage);
+localStorage.setItem = (k,v)=>{
+  _set(k,v);
+  let val; try{val=JSON.parse(v)}catch{val=v}
+  sb.from('app_data').upsert({key:k,value:val}).then(()=>{});
+};
+(async()=>{
+  if(sessionStorage.getItem('sb_synced')) return;
+  const {data,error}=await sb.from('app_data').select('*');
+  if(error){console.log(error);return}
+  let changed=false;
+  data.forEach(r=>{
+    let v=typeof r.value==='string'?r.value:JSON.stringify(r.value);
+    if(localStorage.getItem(r.key)!==v){_set(r.key,v);changed=true}
+  });
+  sessionStorage.setItem('sb_synced','1');
+  if(changed) location.reload();
+})();
+</script>
+</body></html>
