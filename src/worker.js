@@ -12,7 +12,7 @@ async function getUser(req,env){
 }
 async function audit(env,user,action,details){
  await env.DB.prepare(
-  'INSERT INTO audit(username,department,action,details,created_at) VALUES(?,?,?,?,?)'
+  'INSERT INTO audit_trail(username,department,action,details,created_at) VALUES(?,?,?,?,?)'
  ).bind(user.username,user.department,action,details,now()).run();
 }
 
@@ -76,7 +76,7 @@ export default{
      const requisitions=(await env.DB.prepare(
       'SELECT * FROM requisitions ORDER BY id DESC').all()).results;
      const auditRows=(await env.DB.prepare(
-      'SELECT * FROM audit ORDER BY id DESC LIMIT 300').all()).results;
+      'SELECT * FROM audit_trail ORDER BY id DESC LIMIT 300').all()).results;
      const users=(await env.DB.prepare(
       `SELECT id,username,full_name,department,role,active
        FROM users ORDER BY department,username`).all()).results;
