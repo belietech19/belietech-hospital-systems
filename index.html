@@ -13,6 +13,7 @@ th{background:#073b5a;color:#fff}.hidden{display:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .card{background:#e8f4ec;padding:14px;border-radius:10px}
 .badge{padding:3px 8px;border-radius:12px;background:#fde68a}
+.emergency{background:#fecaca;color:#991b1b;font-weight:bold}
 @keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(18deg)}75%{transform:rotate(-18deg)}}
 .shake{display:inline-block;animation:shake .5s infinite}
 details{margin-top:10px}summary{cursor:pointer;font-weight:bold;font-size:18px}
@@ -39,20 +40,37 @@ details{margin-top:10px}summary{cursor:pointer;font-weight:bold;font-size:18px}
 
 <section><h3>Dashboard</h3><div id="stats" class="grid"></div></section>
 
-<section><h3>Create Requisition</h3>
+<section id="createBox"><h3>Stores: Prepare Purchase Requisition</h3>
+<label>Department Requesting Goods/Services:</label><br>
+<select id="requestingDepartment">
+<option value="">Select Department</option>
+<option>Administration</option><option>Accounts</option><option>Procurement</option>
+<option>Stores</option><option>Pharmacy</option><option>Laboratory</option>
+<option>X-Ray</option><option>Theatre</option><option>Outpatients</option>
+<option>Casualty / Emergency</option><option>Maternity</option><option>Paediatrics</option>
+<option>Male Ward</option><option>Female Ward</option><option>ICU / HDU</option>
+<option>Dental</option><option>Eye Clinic</option><option>Physiotherapy</option>
+<option>Environmental Health</option><option>ICT</option><option>Maintenance</option>
+<option>Kitchen</option><option>Laundry</option><option>Ambulance / Transport</option>
+<option>Medical Superintendent</option><option>HSA</option>
+</select><br>
+<label>Stores Officer Preparing Purchase Requisition:</label><br>
+<input id="storesOfficer" placeholder="Stores officer full name" size="35"><br>
 <input id="item" placeholder="Item requested" size="35">
 <input id="qty" type="number" step="0.01" placeholder="Qty" style="width:90px">
 <input id="unit" placeholder="Unit e.g. boxes" style="width:120px">
-<select id="priority"><option>Normal</option><option>Urgent</option><option>Emergency</option></select><br>
+<select id="reqType"><option>NORMAL</option><option>EMERGENCY</option></select><br>
 <textarea id="reason" rows="2" cols="55" placeholder="Reason / purpose"></textarea><br>
-<button onclick="createReq()">Submit Requisition</button>
+<button onclick="createReq()">Submit Purchase Requisition</button>
 </section>
 
 <section><h3>Requisitions</h3>
 <select id="filterStatus" onchange="render()">
 <option value="">All Statuses</option><option>Pending</option><option>Approved</option>
-<option>Rejected</option><option>Issued</option><option>Completed</option></select>
-<input id="search" placeholder="Search item/department..." oninput="render()">
+<option>Refuted</option><option>Completed</option></select>
+<select id="filterType" onchange="render()">
+<option value="">NORMAL + EMERGENCY</option><option>NORMAL</option><option>EMERGENCY</option></select>
+<input id="search" placeholder="Search item/department/stage..." oninput="render()">
 <div id="reqList"></div>
 
 <details>
@@ -61,13 +79,16 @@ details{margin-top:10px}summary{cursor:pointer;font-weight:bold;font-size:18px}
 </details>
 </section>
 
-<section id="adminBox" class="hidden"><h3>Users: Administration Only</h3>
+<section id="adminBox" class="hidden"><h3>Users: ICT / Stores Only</h3>
 <input id="newUser" placeholder="Username">
 <input id="newPass" placeholder="Password">
 <input id="newName" placeholder="Full name">
 <input id="newDept" placeholder="Department">
-<select id="newRole"><option>User</option><option>Admin</option><option>Approver</option>
-<option>Stores</option><option>ICT</option></select>
+<select id="newRole">
+<option>User</option><option>Stores</option><option>Accounts</option>
+<option>Procurement</option><option>HSA</option>
+<option>Medical Superintendent</option><option>ICT</option>
+</select>
 <button onclick="createUser()">Create User</button>
 <div id="userList"></div>
 </section>
@@ -77,8 +98,7 @@ details{margin-top:10px}summary{cursor:pointer;font-weight:bold;font-size:18px}
 
 <script>
 let me=JSON.parse(localStorage.getItem('hospUser')||'null');
-let requisitions=[],auditTrail=[],users=[];
-const $=id=>document.getElementById(id);
+let requisitions=[],auditTrail=[],users=[],flow={};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 async function api(path,method='GET',data){
@@ -101,13 +121,16 @@ function logout(){me=null;localStorage.removeItem('hospUser');location.reload()}
 function showApp(){
  loginBox.classList.add('hidden');app.classList.remove('hidden');
  who.innerText=(me.full_name||me.username)+' | '+me.department+' | '+me.role;
- adminBox.classList.toggle('hidden',me.role!=='Admin');
+ adminBox.classList.toggle('hidden',!['ICT','Stores'].includes(me.role));
+ createBox.classList.toggle('hidden',me.role!=='Stores');
+ storesOfficer.value=me.full_name||me.username;
 }
 async function loadState(manual){
  if(!me)return;
  try{
   const out=await api('/api/state');
-  requisitions=out.requisitions;auditTrail=out.audit;users=out.users;
+  requisitions=out.requisitions;auditTrail=out.audit;
+  users=out.users;flow=out.flow||{};
   syncMsg.innerText=' Synced '+new Date().toLocaleTimeString();
   render();
  }catch(e){
@@ -116,17 +139,26 @@ async function loadState(manual){
  }
 }
 async function createReq(){
+ if(!requestingDepartment.value)return alert('Select department requesting');
+ if(!storesOfficer.value.trim())return alert('Enter stores officer preparing');
  if(!item.value.trim())return alert('Enter item');
  try{
-  await api('/api/requisitions','POST',{item:item.value,qty:qty.value,
-   unit:unit.value,reason:reason.value,priority:priority.value});
+  await api('/api/requisitions','POST',{
+   requesting_department:requestingDepartment.value,
+   stores_officer:storesOfficer.value,
+   item:item.value,qty:qty.value,unit:unit.value,
+   reason:reason.value,req_type:reqType.value});
   item.value=qty.value=unit.value=reason.value='';
-  await loadState();alert('Requisition submitted to central system');
+  await loadState();
+  alert(reqType.value==='EMERGENCY'
+   ?'Emergency sent to Medical Superintendent for certification'
+   :'Normal requisition sent to Accounts to check funds');
  }catch(e){alert(e.message)}
 }
-async function setStatus(id,version,status){
+async function advance(id,version,action){
+ if(action==='refute'&&!confirm('Refute this requisition?'))return;
  try{
-  await api('/api/requisitions/'+id+'/status','POST',{status,version});
+  await api('/api/requisitions/'+id+'/advance','POST',{version,action});
   await loadState();
  }catch(e){alert(e.message);await loadState()}
 }
@@ -143,41 +175,53 @@ async function toggleUser(id){
  catch(e){alert(e.message)}
 }
 function buttons(r){
- let b='';
- if(r.status==='Pending')
-  b+=`<button class="small" onclick="setStatus(${r.id},${r.version},'Approved')">Approve</button>
-      <button class="small red" onclick="setStatus(${r.id},${r.version},'Rejected')">Reject</button>`;
- if(r.status==='Approved')
-  b+=`<button class="small blue" onclick="setStatus(${r.id},${r.version},'Issued')">Issue</button>`;
- if(r.status==='Issued')
-  b+=`<button class="small orange" onclick="setStatus(${r.id},${r.version},'Completed')">Complete</button>`;
+ const step=flow[r.stage];
+ if(!step)return esc(r.stage||'');
+ if(me.role!==step.role)
+  return '<small>Waiting: '+esc(step.role)+'</small>';
+ let b=`<button class="small" onclick="advance(${r.id},${r.version},'advance')">
+  ${esc(step.label)}</button>`;
+ if(['Accounts','HSA','Medical Superintendent'].includes(me.role))
+  b+=`<button class="small red" onclick="advance(${r.id},${r.version},'refute')">
+   Refute</button>`;
  return b;
 }
 function render(){
- const pending=requisitions.filter(r=>r.status==='Pending').length;
- bell.innerHTML=pending?`<span class="shake">🔔</span> ${pending} pending`:'🔔';
+ const mine=requisitions.filter(r=>flow[r.stage]&&flow[r.stage].role===me.role).length;
+ bell.innerHTML=mine?`<span class="shake">🔔</span> ${mine} for you`:'🔔';
  const count=s=>requisitions.filter(r=>r.status===s).length;
- stats.innerHTML=[['Total',requisitions.length],['Pending',count('Pending')],
- ['Approved',count('Approved')],['Issued',count('Issued')],['Completed',count('Completed')]]
+ stats.innerHTML=[['Total',requisitions.length],
+ ['NORMAL',requisitions.filter(r=>r.req_type!=='EMERGENCY').length],
+ ['EMERGENCY',requisitions.filter(r=>r.req_type==='EMERGENCY').length],
+ ['Pending',count('Pending')],['Approved',count('Approved')],
+ ['Completed',count('Completed')],['Refuted',count('Refuted')]]
  .map(x=>`<div class="card"><b>${x[0]}</b><h2>${x[1]}</h2></div>`).join('');
 
- let q=search.value.toLowerCase(),f=filterStatus.value;
+ let q=search.value.toLowerCase(),f=filterStatus.value,t=filterType.value;
  let rows=requisitions.filter(r=>(!f||r.status===f)&&
+  (!t||(r.req_type||'NORMAL')===t)&&
   JSON.stringify(r).toLowerCase().includes(q));
- reqList.innerHTML='<table><tr><th>Req No</th><th>Date</th><th>Department</th>'+
- '<th>Requested By</th><th>Item</th><th>Qty</th><th>Priority</th><th>Status</th><th>Action</th></tr>'+
+
+ reqList.innerHTML='<table><tr><th>Req No</th><th>Date</th><th>Type</th>'+
+ '<th>Department Requesting</th><th>Stores Officer</th><th>Item</th>'+
+ '<th>Qty</th><th>Current Stage</th><th>Status</th><th>Action</th></tr>'+
  rows.map(r=>`<tr><td>${esc(r.req_no)}</td><td>${esc(r.created_at)}</td>
- <td>${esc(r.department)}</td><td>${esc(r.requested_by)}</td>
+ <td><span class="badge ${r.req_type==='EMERGENCY'?'emergency':''}">
+ ${esc(r.req_type||'NORMAL')}</span></td>
+ <td>${esc(r.requesting_department||r.department)}</td>
+ <td>${esc(r.stores_officer||'')}</td>
  <td><b>${esc(r.item)}</b><br><small>${esc(r.reason||'')}</small></td>
- <td>${r.qty} ${esc(r.unit||'')}</td><td>${esc(r.priority)}</td>
- <td><span class="badge">${esc(r.status)}</span></td><td>${buttons(r)}</td></tr>`).join('')+
+ <td>${r.qty} ${esc(r.unit||'')}</td>
+ <td>${esc(r.stage||'')}</td>
+ <td><span class="badge">${esc(r.status)}</span></td>
+ <td>${buttons(r)}</td></tr>`).join('')+
  '</table>'+(rows.length?'':'<p>No requisitions found.</p>');
 
  auditList.innerHTML='<table><tr><th>Date/Time</th><th>User</th><th>Department</th>'+
  '<th>Action</th><th>Details</th></tr>'+
  auditTrail.map(a=>`<tr><td>${esc(a.created_at)}</td><td>${esc(a.username)}</td>
- <td>${esc(a.department)}</td><td>${esc(a.action)}</td><td>${esc(a.details||'')}</td></tr>`).join('')+
- '</table>';
+ <td>${esc(a.department)}</td><td>${esc(a.action)}</td>
+ <td>${esc(a.details||'')}</td></tr>`).join('')+'</table>';
 
  userList.innerHTML='<table><tr><th>Username</th><th>Name</th><th>Department</th>'+
  '<th>Role</th><th>Status</th><th>Action</th></tr>'+
