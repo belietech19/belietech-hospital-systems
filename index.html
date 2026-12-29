@@ -90,6 +90,7 @@ details{margin-top:10px}summary{cursor:pointer;font-weight:bold;font-size:18px}
 <option>Medical Superintendent</option><option>ICT</option>
 </select>
 <button onclick="createUser()">Create User</button>
+ <button id="idleBtn" onclick="setIdleMinutes()">Set Auto Logout Time</button>
 <div id="userList"></div>
 </section>
 
@@ -118,12 +119,19 @@ async function login(){
  }catch(e){loginMsg.innerText=e.message}
 }
 function logout(){me=null;localStorage.removeItem('hospUser');location.reload()}
+ let idleTimer,idleWarnTimer;
+function idleMinutes(){let m=parseInt(localStorage.getItem('hospIdleMinutes'));return (m>=1&&m<=60)?m:5}
+function setIdleMinutes(){if(!me||me.role!=='ICT')return alert('ICT only');let m=prompt('Auto logout after how many idle minutes? (1-60)',idleMinutes());if(m===null)return;m=parseInt(m);if(!(m>=1&&m<=60))return alert('Enter 1 to 60');localStorage.setItem('hospIdleMinutes',m);alert('Auto logout set to '+m+' minutes');resetIdleTimer()}
+function resetIdleTimer(){if(!me)return;clearTimeout(idleTimer);clearTimeout(idleWarnTimer);let ms=idleMinutes()*60*1000;idleWarnTimer=setTimeout(()=>{if(me&&confirm('Idle warning: you will be logged out in 30 seconds. Click OK to stay logged in.'))resetIdleTimer()},Math.max(ms-30000,1000));idleTimer=setTimeout(()=>{if(me){alert('Logged out due to inactivity');logout()}},ms)}
+['mousemove','mousedown','keydown','touchstart','scroll','click'].forEach(e=>document.addEventListener(e,()=>{if(me)resetIdleTimer()},{passive:true}));
 function showApp(){
  loginBox.classList.add('hidden');app.classList.remove('hidden');
  who.innerText=(me.full_name||me.username)+' | '+me.department+' | '+me.role;
  adminBox.classList.toggle('hidden',!['ICT','Stores'].includes(me.role));
+ idleBtn.classList.toggle('hidden',me.role!=='ICT');
  createBox.classList.toggle('hidden',me.role!=='Stores');
  storesOfficer.value=me.full_name||me.username;
+ resetIdleTimer();
 }
 async function loadState(manual){
  if(!me)return;
