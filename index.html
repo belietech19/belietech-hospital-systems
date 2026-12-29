@@ -122,7 +122,9 @@ function logout(){me=null;localStorage.removeItem('hospUser');location.reload()}
  let idleTimer,idleWarnTimer;
 function idleMinutes(){let m=parseInt(localStorage.getItem('hospIdleMinutes'));return (m>=1&&m<=60)?m:5}
 function setIdleMinutes(){if(!me||me.role!=='ICT')return alert('ICT only');let m=prompt('Auto logout after how many idle minutes? (1-60)',idleMinutes());if(m===null)return;m=parseInt(m);if(!(m>=1&&m<=60))return alert('Enter 1 to 60');localStorage.setItem('hospIdleMinutes',m);alert('Auto logout set to '+m+' minutes');resetIdleTimer()}
-function resetIdleTimer(){if(!me)return;clearTimeout(idleTimer);clearTimeout(idleWarnTimer);let ms=idleMinutes()*60*1000;idleWarnTimer=setTimeout(()=>{if(me&&confirm('Idle warning: you will be logged out in 30 seconds. Click OK to stay logged in.'))resetIdleTimer()},Math.max(ms-30000,1000));idleTimer=setTimeout(()=>{if(me){alert('Logged out due to inactivity');logout()}},ms)}
+function hideIdleWarn(){let w=document.getElementById('idleWarn');if(w)w.remove()}
+function showIdleWarn(){hideIdleWarn();let w=document.createElement('div');w.id='idleWarn';w.style='position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#b00020;color:#fff;padding:16px 20px;border-radius:8px;z-index:9999;font-weight:bold;box-shadow:0 4px 16px rgba(0,0,0,.4)';w.innerHTML='Idle warning: logging out in 30 seconds. <button onclick="resetIdleTimer()">Stay Logged In</button>';document.body.appendChild(w)}
+function resetIdleTimer(){if(!me)return;hideIdleWarn();clearTimeout(idleTimer);clearTimeout(idleWarnTimer);let ms=idleMinutes()*60*1000;idleWarnTimer=setTimeout(showIdleWarn,Math.max(ms-30000,1000));idleTimer=setTimeout(()=>{if(me){hideIdleWarn();logout()}},ms)}
 ['mousemove','mousedown','keydown','touchstart','scroll','click'].forEach(e=>document.addEventListener(e,()=>{if(me)resetIdleTimer()},{passive:true}));
 function showApp(){
  loginBox.classList.add('hidden');app.classList.remove('hidden');
